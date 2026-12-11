@@ -1,0 +1,50 @@
+easyblock = 'Binary'
+
+name = 'eb-local'
+version = '3.11.1'
+
+homepage = 'https://stackhands.github.io/eb-local/'
+description = """Build your own code and install software with EasyBuild on top of EESSI 2026.06, into a
+directory you own. `eb-local dev MODULE...` loads EESSI, the modules and a build
+environment so that compilers produce programs that run without LD_LIBRARY_PATH; `eb-local
+env` makes your installed modules visible; builds use the allocation's own node-local
+mount, and `eb-local --explain` prints the commands a build runs, `eb-local list` shows
+what is built for which CPU target, `eb-local submit` sends one build job per node type,
+and `eb-local doctor` reports what would stop a build. `eb-local adopt`, `takeover` and
+`giveback` point a module at a rebuilt copy of it, and `eb-local forward-map` and
+`forward-exec` reach the programs that bind the original. Configuration is layered TOML with
+profiles; secrets come from the environment, owner-only files or a secret store. A static
+binary."""
+
+toolchain = SYSTEM
+
+source_urls = ['https://github.com/stackhands/eb-local/releases/download/v%(version)s/']
+sources = ['eb-local-%(version)s-%(arch)s-linux-musl']
+checksums = [{
+    'eb-local-3.11.1-x86_64-linux-musl': '21871030212c0c086c5eb9354295f4bacd279fe38c026a87192b8f4209abb1b4',
+    'eb-local-3.11.1-aarch64-linux-musl': '46e796cacc08bbe1840d52c9718b9fa40c2a017176e0af7ef8bce70ca0bf89b3',
+}]
+
+extract_sources = False
+install_cmd = 'install -D -m 0755 %(builddir)s/eb-local-%(version)s-%(arch)s-linux-musl %(installdir)s/bin/eb-local'
+
+sanity_check_paths = {
+    'files': ['bin/eb-local'],
+    'dirs': [],
+}
+
+sanity_check_commands = [
+    'eb-local --version',
+    'eb-local help',
+    'eb-local env',
+    'eb-local env --json',
+    'eb-local dev',
+    'eb-local site list',
+    'eb-local --explain example.eb',
+    'eb-local doctor || true',
+    'eb-local list',
+    'eb-local providers',
+    'eb-local forward-map --explain',
+]
+
+moduleclass = 'tools'
