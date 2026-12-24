@@ -22,7 +22,10 @@ description = """The Persistence of Vision Raytracer, or POV-Ray, is a ray traci
  three-dimensional graphics. The source code is available for those wanting to do their own ports."""
 
 toolchain = {'name': 'GCC', 'version': '14.2.0'}
-toolchainopts = {'pic': True}
+# configure adds -ffast-math, and GCC 13 and newer then drop the tests for camera settings that a scene leaves out:
+# without "angle" POV-Ray stops with an error, without "up" the picture is empty
+# (see https://github.com/POV-Ray/povray/pull/499)
+toolchainopts = {'pic': True, 'extra_cxxflags': '-fno-finite-math-only'}
 
 source_urls = ['https://github.com/POV-Ray/povray/archive/']
 sources = ['v%(version)s.tar.gz']
@@ -60,5 +63,11 @@ sanity_check_paths = {
     'files': ['bin/povray'],
     'dirs': ['etc/povray/%(version_major_minor)s', 'share']
 }
+
+# a sphere, seen by a camera without "angle" and "up"; the statistics have to show rays that meet it
+_scene = 'camera { location <0, 0, -3> look_at 0 } light_source { <2, 4, -3> rgb 1 } sphere { 0, 1 pigment { rgb 1 } }'
+sanity_check_commands = [
+    f"echo '{_scene}' > a.pov && povray +Ia.pov +Oa.png +W40 +H30 -D 2>&1 | grep -E '^Sphere +[0-9]+ +[1-9]'",
+]
 
 moduleclass = 'vis'
