@@ -1,0 +1,42 @@
+Two changes for an installation that all users share:
+- read the path in Multiwfnpath completely: loadsetting reads it into 80 characters, so the settings
+  are not found when the path is longer
+- go on when settings.ini is read-only: a start without an argument writes the name of the input file
+  into it, and stops with a run-time error when that fails
+author: Rohit Goswami (SURF)
+--- a/fileIO.f90
++++ b/fileIO.f90
+@@ -9690,11 +9690,11 @@
+     if (alive) then
+ 	    settingpath="settings.ini"
+     else if (.not.alive) then
+-	    call getenv("Multiwfnpath",c80tmp)
++	    call getenv("Multiwfnpath",c200tmp)
+ 	    if (isys==1) then
+-		    settingpath=trim(c80tmp)//"\settings.ini"
++		    settingpath=trim(c200tmp)//"\settings.ini"
+ 	    else if (isys==2) then
+-		    settingpath=trim(c80tmp)//"/settings.ini"
++		    settingpath=trim(c200tmp)//"/settings.ini"
+ 	    end if
+ 	    inquire(file=settingpath,exist=alive)
+ 	    if (.not.alive) then
+--- a/Multiwfn.f90
++++ b/Multiwfn.f90
+@@ -133,10 +133,12 @@
+ 	end if
+ 	inquire(file=settingpath,exist=alive)
+ 	if (alive) then
+-		open(20,file=settingpath,status="old")
+-		call loclabel(20,"lastfile")
+-		write(20,"(a)") "lastfile= """//trim(filename)//""""
+-		close(20)
++		open(20,file=settingpath,status="old",action="readwrite",iostat=ierror)
++		if (ierror==0) then
++			call loclabel(20,"lastfile")
++			write(20,"(a)") "lastfile= """//trim(filename)//""""
++			close(20)
++		end if
+ 	end if
+ else
+ 	inquire(file=filename,exist=alive)

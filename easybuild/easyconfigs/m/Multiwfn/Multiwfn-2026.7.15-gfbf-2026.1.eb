@@ -1,0 +1,62 @@
+easyblock = 'CMakeMake'
+
+name = 'Multiwfn'
+version = '2026.7.15'
+_commit = 'be191a418f767d455254dd6f835a9989fa58b354'
+
+homepage = 'http://sobereva.com/multiwfn/'
+description = """Multiwfn is a program for the analysis of electronic wavefunctions. It supports almost all
+ of the most important wavefunction analysis methods. This build has no graphical interface, so functions
+ that draw a picture are not available."""
+
+toolchain = {'name': 'gfbf', 'version': '2026.1'}
+
+# The home page keeps only the newest sources, for the Intel compilers. This repository has the same sources
+# with a CMake build for GCC. The commit holds version 2026.7.15.
+source_urls = ['https://github.com/digital-chemistry-laboratory/multiwfn-mac-build/archive/']
+sources = [{'download_filename': f'{_commit}.tar.gz', 'filename': SOURCE_TAR_GZ}]
+patches = ['Multiwfn-2026.7.15_shared-install.patch']
+checksums = [
+    {'Multiwfn-2026.7.15.tar.gz': 'e8012b6df0f041f8b16ac12d09810220bc2807e4d7f4f0d164b85714c95111a4'},
+    {'Multiwfn-2026.7.15_shared-install.patch': '7c3f8ec2284cf159afd860781f20a77cf7e0a95068193f94aeb2bf3a072090f7'},
+]
+
+builddependencies = [
+    ('CMake', '4.2.1'),
+    ('pkgconf', '2.5.1'),
+]
+
+dependencies = [
+    ('GMP', '6.3.0'),
+    ('FLINT', '3.5.0'),
+]
+
+# -O2 as in the author's makefile: with the -O3 that CMake adds for a release build, two generated files
+# need more than 4 GB of memory
+configopts = '-DBLA_VENDOR=FlexiBLAS -DWITH_OpenMP=ON -DWITH_GUI=OFF -DCMAKE_Fortran_FLAGS_RELEASE=-O2'
+
+# scripts use the name of the program that the author distributes
+postinstallcmds = [
+    'ln -s multiwfn %(installdir)s/bin/Multiwfn',
+    'cp %(start_dir)s/LICENSE.txt %(installdir)s/',
+]
+
+sanity_check_paths = {
+    'files': ['bin/multiwfn', 'bin/Multiwfn', 'etc/multiwfn/settings.ini', 'LICENSE.txt'],
+    'dirs': [],
+}
+
+# load a hydrogen atom and leave the main menu with option -10
+_run = "printf '1\\nhydrogen\\nH 0.0 0.0 0.0\\n' > h.xyz && printf -- '-10\\n' | Multiwfn h.xyz"
+sanity_check_commands = [
+    f"{_run} | grep 'Loaded h.xyz successfully'",
+    # a warning with this text means that the settings of this installation are not used
+    f"! ({_run} | grep 'settings.ini.*was found neither')",
+]
+
+modextravars = {
+    'Multiwfnpath': '%(installdir)s/etc/multiwfn',
+    'OMP_STACKSIZE': '200M',
+}
+
+moduleclass = 'chem'
