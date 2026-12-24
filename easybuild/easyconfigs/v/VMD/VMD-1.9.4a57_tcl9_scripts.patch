@@ -1,0 +1,506 @@
+Let VMD's Tcl scripts, its plugins and scripts of users run with Tcl/Tk 9, which
+- removed "trace variable", "trace vdelete" and "trace vinfo" (without them no atom selection works),
+- no longer looks in the global namespace for relative variable names (new file TclVarLookup.c),
+- stops reading a script at a byte that is not valid in the encoding,
+- does not meet "package require Tcl 8.x" and "package require Tk 8.x",
+- removed the command "case" and the encoding "binary",
+- returns an empty list from "glob" where Tcl 8 raises an error,
+- sets the sizes of the standard fonts in another way (tablelist read them from a file of Tk 8).
+The changed scripts were also tested with Tcl/Tk 8.6.
+author: Rohit Goswami (SURF)
+--- a/plugins/apbsrun/apbsrun.tcl
++++ b/plugins/apbsrun/apbsrun.tcl
+@@ -25,7 +25,7 @@
+ ## * New defaults.
+ 
+ ## Tell Tcl that we're a package and any dependencies we may have
+-package require Tcl 8.4
++package require Tcl 8.4-
+ package require exectool 1.2
+ package provide apbsrun 1.3
+ 
+--- a/plugins/bdtk/bdtk.tcl
++++ b/plugins/bdtk/bdtk.tcl
+@@ -15,7 +15,7 @@
+ 
+ # If there is Tk and Tile -> start GUI
+ if { [info exists tk_version] } {
+-	package require Tk 8.5
++	package require Tk 8.5-
+ 	package require tile
+ 
+ 	# Start GUI
+--- a/plugins/blast/pkgIndex.tcl
++++ b/plugins/blast/pkgIndex.tcl
+@@ -8,5 +8,5 @@
+ # script is sourced, the variable $dir must contain the
+ # full path name of this file's directory.
+ 
+-package ifneeded blast 1.11 "[list source [file join $dir blast.tcl]]\n[list source [file join $dir blast_resultviewer.tcl]]"
++package ifneeded blast 1.11 "[list source -encoding iso8859-1 [file join $dir blast.tcl]]\n[list source [file join $dir blast_resultviewer.tcl]]"
+ 
+--- a/plugins/fftk/fftk.tcl
++++ b/plugins/fftk/fftk.tcl
+@@ -73,7 +73,7 @@
+ # only load gui-driven code when running from VMD GUI
+ # (i.e., not VMD text mode)
+ if { [info exists tk_version] } {
+-    package require Tk 8.5
++    package require Tk 8.5-
+     package require multiplot
+     source [file join $env(FFTKDIR) fftk_guiInterface.tcl]
+     source [file join $env(FFTKDIR) fftk_guiProcs.tcl]
+--- a/plugins/json/json.tcl
++++ b/plugins/json/json.tcl
+@@ -9,7 +9,7 @@
+ #   $Id: json.tcl,v 1.1 2019/07/24 04:52:06 johns Exp $
+ #
+ 
+-if {![package vsatisfies [package provide Tcl] 8.5]} {
++if {![package vsatisfies [package provide Tcl] 8.5-]} {
+     package require dict
+ }
+ 
+--- a/plugins/json/json_write.tcl
++++ b/plugins/json/json_write.tcl
+@@ -12,7 +12,7 @@
+ # ### ### ### ######### ######### #########
+ ## Requisites
+ 
+-package require Tcl 8.5
++package require Tcl 8.5-
+ 
+ namespace eval ::json::write {
+     namespace export \
+--- a/plugins/json/pkgIndex.tcl
++++ b/plugins/json/pkgIndex.tcl
+@@ -1,7 +1,7 @@
+ # Tcl package index file, version 1.1
+ 
+-if {![package vsatisfies [package provide Tcl] 8.4]} {return}
++if {![package vsatisfies [package provide Tcl] 8.4-]} {return}
+ package ifneeded json 1.1.2 [list source [file join $dir json.tcl]]
+ 
+-if {![package vsatisfies [package provide Tcl] 8.5]} {return}
++if {![package vsatisfies [package provide Tcl] 8.5-]} {return}
+ package ifneeded json::write 1.0.2 [list source [file join $dir json_write.tcl]]
+--- a/plugins/membranemixer/membranemixer.tcl
++++ b/plugins/membranemixer/membranemixer.tcl
+@@ -625,7 +625,7 @@
+     puts "$TEXT"
+     ::MembraneMixer::consoleMessage "WARNING!"
+     set answer [tk_messageBox -type yesno -icon warning -message "Warning!" -detail [concat $TEXT "\n Are you sure you want to continue?"]]
+-    case $answer {
++    switch $answer {
+ 	no  {
+ 	    ::MembraneMixer::UpdateStatusText "IDLE"
+ 	    ::MembraneMixer::UpdateStateRun normal
+@@ -1226,7 +1226,7 @@
+     set lisFileMove {}
+     cd [file dirname $DIR]
+     foreach NAME [list "$TAG" "MMP.FORCEGRID.REP${REP}" "MMP.COORD.REP${REP}" "MMP.RESTRAIN.REP${REP}"] {
+-        if {![catch {glob -type f ${NAME}*}]} {
++        if {[llength [glob -nocomplain -type f ${NAME}*]]} {
+             set lisTMP [glob -type f ${NAME}*]
+             set lisFileMove [concat $lisFileMove $lisTMP]
+         }
+--- a/plugins/paratool/paratool.tcl
++++ b/plugins/paratool/paratool.tcl
+@@ -1969,7 +1969,7 @@
+ source [file join $env(PARATOOLDIR) paratool_atomedit.tcl]
+ source [file join $env(PARATOOLDIR) paratool_aux.tcl]
+ source [file join $env(PARATOOLDIR) paratool_respcharges.tcl]
+-source [file join $env(PARATOOLDIR) paratool_charmmcharges.tcl]
++source -encoding iso8859-1 [file join $env(PARATOOLDIR) paratool_charmmcharges.tcl]
+ source [file join $env(PARATOOLDIR) paratool_intcoor.tcl]
+ source [file join $env(PARATOOLDIR) paratool_lists.tcl]
+ source [file join $env(PARATOOLDIR) paratool_readwrite.tcl]
+--- a/plugins/paratool/pkgIndex.tcl
++++ b/plugins/paratool/pkgIndex.tcl
+@@ -8,4 +8,4 @@
+ # script is sourced, the variable $dir must contain the
+ # full path name of this file's directory.
+ 
+-package ifneeded paratool 1.6 "set env(PARATOOLDIR) [list $dir]; [list source [file join $dir paratool.tcl]]"
++package ifneeded paratool 1.6 "set env(PARATOOLDIR) [list $dir]; [list source -encoding iso8859-1 [file join $dir paratool.tcl]]"
+--- a/plugins/plumed/vmdplumed.tcl
++++ b/plugins/plumed/vmdplumed.tcl
+@@ -22,7 +22,7 @@
+ 
+ package provide plumed 2.8
+ 
+-package require Tk 8.5
++package require Tk 8.5-
+ package require http
+ 
+ # vmd_install_extension plumed plumed_tk "Analysis/Collective variable analysis (PLUMED)"
+--- a/plugins/qwikmd/qwikmd.tcl
++++ b/plugins/qwikmd/qwikmd.tcl
+@@ -40,7 +40,7 @@
+     ### Read Packages
+     package require Tablelist 
+     package require autopsf
+-    package require Tk 8.5
++    package require Tk 8.5-
+     package require psfgen
+     package require solvate
+     package require topotools
+@@ -3897,9 +3897,9 @@
+             set values {Minimization Annealing Equilibration MD SMD QMMM-Min QMMM-Ann QMMM-Equi QMMM}
+             set serachindex [lsearch $values [file root $current] ]
+             set location $env(QWIKMDFOLDER)/templates/
+-            if {$serachindex == -1 && [catch {glob ${location}$QWIKMD::advGui(solvent,$QWIKMD::run,0)/[file root $current].conf}] == 0} {
++            if {$serachindex == -1 && [llength [glob -nocomplain ${location}$QWIKMD::advGui(solvent,$QWIKMD::run,0)/[file root $current].conf]]} {
+                 append location $QWIKMD::advGui(solvent,$QWIKMD::run,0)
+-            } elseif {[catch {glob $env(QWIKMDTMPDIR)/[file root $current].conf}] == 0} {
++            } elseif {[llength [glob -nocomplain $env(QWIKMDTMPDIR)/[file root $current].conf]]} {
+                 set location $env(QWIKMDTMPDIR)
+             } elseif {$newprotocolload == 1} {
+                 set location ${QWIKMD::outPath}/run
+@@ -3912,7 +3912,7 @@
+ 
+             if {[file exists "$env(QWIKMDTMPDIR)/${current}.conf"] == 1 && $newprotocolload == 0} {
+                 set template $env(QWIKMDTMPDIR)/${current}.conf
+-            } elseif {$do == 0} {
++            } elseif {$do == 0 && [llength $tempLib]} {
+                 set tempAux ""
+                 foreach temp $tempLib {
+                     set aux ""
+@@ -8632,7 +8632,7 @@
+         set table [QWIKMD::addSelectTable $loadoptWindow.ftable 2]
+ 
+         set listprot [list]
+-        if {[catch {glob ${QWIKMD::outPath}/run/*.${filetype}} listprot] == 0} {
++        if {[llength [set listprot [glob -nocomplain ${QWIKMD::outPath}/run/*.${filetype}]]]} {
+             set j 0
+             $table insert end "{} {}"
+             set text ""
+@@ -10144,14 +10144,12 @@
+             set delete 1
+             set index [lsearch $values [file root $prot]]
+             if {$index == -1} {
+-                set tempLib ""
+-                set do [catch {glob ${env(QWIKMDFOLDER)}/templates/$QWIKMD::advGui(solvent,$QWIKMD::run,0)/[file root ${prot}].conf} tempLib]
+-                if {$do == 0} {
++                set tempLib [glob -nocomplain ${env(QWIKMDFOLDER)}/templates/$QWIKMD::advGui(solvent,$QWIKMD::run,0)/[file root ${prot}].conf]
++                if {[llength $tempLib]} {
+                     set delete 0
+                 } else {
+-                    set tempLib ""
+-                    set do [catch {glob ${env(QWIKMDTMPDIR)}/${prot}.conf} tempLib]
+-                    if {$do == 0} {
++                    set tempLib [glob -nocomplain ${env(QWIKMDTMPDIR)}/${prot}.conf]
++                    if {[llength $tempLib]} {
+                         set delete 0
+                     }
+                 }
+@@ -10757,7 +10755,7 @@
+         }
+         QWIKMD::selectNotebooks 0
+         set tabid [$QWIKMD::topGui.nbinput index current]
+-        if {[catch {glob ${QWIKMD::outPath}/run/*.dcd} listprot] == 0 && $QWIKMD::run != "MDFF" && $QWIKMD::prepared == 1} {
++        if {[llength [set listprot [glob -nocomplain ${QWIKMD::outPath}/run/*.dcd]]] && $QWIKMD::run != "MDFF" && $QWIKMD::prepared == 1} {
+ 
+             ## window to select which protocols to load
+             QWIKMD::LoadOptBuild $tabid dcd
+--- a/plugins/qwikmd/qwikmd_func.tcl
++++ b/plugins/qwikmd/qwikmd_func.tcl
+@@ -105,7 +105,7 @@
+         close $vmdrc
+     } else {
+         ## Version compatibility to add QM/MM configuration file to the qwikmd lib folder
+-        if {[catch {glob ${folder}/templates/QMMM*.conf} qmfiles] == 1} {
++        if {![llength [glob -nocomplain ${folder}/templates/QMMM*.conf]]} {
+             set QMtemplates [glob ${env(QWIKMDDIR)}/QMMM*.conf]
+             foreach temp $QMtemplates {
+                 file copy -force ${temp} ${folder}/templates/
+--- a/plugins/remote/remote.tcl
++++ b/plugins/remote/remote.tcl
+@@ -510,7 +510,7 @@
+         # return a nice response
+         puts -nonewline $channel "HTTP/1.0 200 OK\n"
+         puts -nonewline  $channel "Content-type: $mimeType\n\n"
+-        fconfigure $channel -translation binary -encoding binary
++        fconfigure $channel -translation binary
+         puts -nonewline $channel $data
+         flush $channel
+         close $channel
+--- a/plugins/rmsdvt/pkgIndex.tcl
++++ b/plugins/rmsdvt/pkgIndex.tcl
+@@ -8,4 +8,4 @@
+ # script is sourced, the variable $dir must contain the
+ # full path name of this file's directory.
+ 
+-package ifneeded rmsdvt 1.0 "set env(RMSDVTDIR) [list $dir]; [list source [file join $dir rmsdvt.tcl]]"
++package ifneeded rmsdvt 1.0 "set env(RMSDVTDIR) [list $dir]; [list source -encoding iso8859-1 [file join $dir rmsdvt.tcl]]"
+--- a/plugins/rmsdvt/rmsdvt.tcl
++++ b/plugins/rmsdvt/rmsdvt.tcl
+@@ -188,7 +188,7 @@
+     
+     if { [file exists [join [list $plugin_folder "/" rmsdvt-gui.tcl] ""]] } {    
+         # Load source file
+-        source [file join $plugin_folder rmsdvt-gui.tcl]  
++        source -encoding iso8859-1 [file join $plugin_folder rmsdvt-gui.tcl]  
+         source [file join $plugin_folder modal.tcl]
+     } else {
+         # Source file missing
+--- a/plugins/seqdata/pkgIndex.tcl
++++ b/plugins/seqdata/pkgIndex.tcl
+@@ -8,5 +8,5 @@
+ # script is sourced, the variable $dir must contain the
+ # full path name of this file's directory.
+ 
+-package ifneeded seqdata 1.1 "[list source [file join $dir seqdata.tcl]]\n[list source [file join $dir seqdata_aln.tcl]]\n[list source [file join $dir seqdata_fasta.tcl]]\n[list source [file join $dir seqdata_vmd.tcl]]\n[list source [file join $dir seqdata_swissprot.tcl]]\n[list source [file join $dir seqdata_pdb.tcl]]\n[list source [file join $dir seqdata_taxonomy.tcl]]\n[list source [file join $dir seqdata_notes.tcl]]\n[list source [file join $dir seqdata_scop.tcl]]\n[list source [file join $dir seqdata_genbank.tcl]]\n[list source [file join $dir seqdata_astral.tcl]]\n[list source [file join $dir seqdata_enzyme.tcl]]\n[list source [file join $dir seqdata_nex.tcl]]\n[list source [file join $dir seqdata_pir.tcl]]\n[list source [file join $dir seqdata_phy.tcl]]\n[list source [file join $dir seqdata_temperature.tcl]]"
++package ifneeded seqdata 1.1 "[list source [file join $dir seqdata.tcl]]\n[list source [file join $dir seqdata_aln.tcl]]\n[list source [file join $dir seqdata_fasta.tcl]]\n[list source [file join $dir seqdata_vmd.tcl]]\n[list source [file join $dir seqdata_swissprot.tcl]]\n[list source [file join $dir seqdata_pdb.tcl]]\n[list source [file join $dir seqdata_taxonomy.tcl]]\n[list source [file join $dir seqdata_notes.tcl]]\n[list source [file join $dir seqdata_scop.tcl]]\n[list source [file join $dir seqdata_genbank.tcl]]\n[list source [file join $dir seqdata_astral.tcl]]\n[list source [file join $dir seqdata_enzyme.tcl]]\n[list source [file join $dir seqdata_nex.tcl]]\n[list source [file join $dir seqdata_pir.tcl]]\n[list source [file join $dir seqdata_phy.tcl]]\n[list source -encoding iso8859-1 [file join $dir seqdata_temperature.tcl]]"
+ 
+--- a/plugins/tablelist/scripts/mwutil.tcl
++++ b/plugins/tablelist/scripts/mwutil.tcl
+@@ -8,8 +8,8 @@
+ # Copyright (c) 2000-2015  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tcl 8
+-package require Tk  8
++package require Tcl 8-
++package require Tk  8-
+ 
+ #
+ # Namespace initialization
+--- a/plugins/tablelist/scripts/utils/mwutil.tcl
++++ b/plugins/tablelist/scripts/utils/mwutil.tcl
+@@ -8,7 +8,7 @@
+ # Copyright (c) 2000-2020  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tk 8
++package require Tk 8-
+ 
+ #
+ # Namespace initialization
+--- a/plugins/tablelist/scripts/utils/scaleutil.tcl
++++ b/plugins/tablelist/scripts/utils/scaleutil.tcl
+@@ -9,7 +9,7 @@
+ # Copyright (c) 2020  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tk 8
++package require Tk 8-
+ 
+ #
+ # Namespace initialization
+@@ -102,8 +102,9 @@
+ 
+ 	#
+ 	# Conditionally correct and then scale the sizes of the standard fonts
++	# (Tk 9 has them in points and scales them itself)
+ 	#
+-	if {$::tk_version >= 8.5} {
++	if {$::tk_version >= 8.5 && $::tk_version < 9} {
+ 	    scaleX11Fonts $factor
+ 	}
+     }
+--- a/plugins/tablelist/scripts/utils/scaleutilMisc.tcl
++++ b/plugins/tablelist/scripts/utils/scaleutilMisc.tcl
+@@ -9,7 +9,7 @@
+ # Copyright (c) 2020  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tk 8
++package require Tk 8-
+ 
+ #
+ # Namespace initialization
+--- a/plugins/tablelist/tablelist.tcl
++++ b/plugins/tablelist/tablelist.tcl
+@@ -4,7 +4,7 @@
+ # Copyright (c) 2000-2020  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tk 8
++package require Tk 8-
+ package require -exact tablelist::common 6.11
+ 
+ package provide tablelist $::tablelist::version
+--- a/plugins/tablelist/tablelist_tile.tcl
++++ b/plugins/tablelist/tablelist_tile.tcl
+@@ -4,7 +4,7 @@
+ # Copyright (c) 2000-2020  Csaba Nemethi (E-mail: csaba.nemethi@t-online.de)
+ #==============================================================================
+ 
+-package require Tk 8.4
++package require Tk 8.4-
+ if {$::tk_version < 8.5 || [regexp {^8\.5a[1-5]$} $::tk_patchLevel]} {
+     package require tile 0.6
+ }
+--- a/plugins/vmdlite/vmdlite.tcl
++++ b/plugins/vmdlite/vmdlite.tcl
+@@ -59,7 +59,7 @@
+ }
+ 
+ # call for help
+-package require Tk 8.5
++package require Tk 8.5-
+ 
+ # avengers, assemble!
+ source [file join $env(VMDLITEDIR) vmdlite_main.tcl]
+--- a/plugins/vmdtkcon/tkcon-modified.tcl
++++ b/plugins/vmdtkcon/tkcon-modified.tcl
+@@ -38,7 +38,7 @@
+ if {$tcl_version < 8.4} {
+     return -code error "tkcon requires at least Tcl/Tk 8.4"
+ } else {
+-    package require Tk 8.4
++    package require Tk 8.4-
+ }
+ 
+ # We need to load some package to get what's available, and we
+--- a/vmd-1.9.4a57/configure
++++ b/vmd-1.9.4a57/configure
+@@ -786,7 +786,7 @@
+ $tcl_libs         = "-ltcl";  
+ if ($config_tk) { $tcl_libs = "-ltk -lX11 " . $tcl_libs; }
+ 
+-@tcl_cc           = ();
++@tcl_cc           = ('TclVarLookup.c');
+ @tcl_cu           = ();
+ @tcl_ccpp         = ('ColorInfo.C',
+ 		     'TclCommands.C',
+--- a/vmd-1.9.4a57/scripts/vmd/vmdinit.tcl
++++ b/vmd-1.9.4a57/scripts/vmd/vmdinit.tcl
+@@ -47,6 +47,49 @@
+ }
+ 
+ #######################################
++# Provide "trace variable", "trace vdelete" and "trace vinfo", which Tcl 9 removed.
++# VMD, its plugins and many user scripts use them.
++if {$tcl_version >= 9} {
++  rename trace vmd_tcl_trace
++
++  # the old commands pass the operation to the callback as one letter: a, r, w or u
++  proc vmd_tcl_trace_callback { command name1 name2 op } {
++    uplevel 1 $command [list $name1 $name2 [string index $op 0]]
++  }
++
++  proc trace { option args } {
++    switch -- $option {
++      variable - vdelete {
++        if {[llength $args] != 3} {
++          error "wrong # args: should be \"trace $option name ops command\""
++        }
++        lassign $args name ops command
++        set action [expr {$option eq "variable" ? "add" : "remove"}]
++        set ops [string map {a "array " r "read " w "write " u "unset "} $ops]
++        tailcall vmd_tcl_trace $action variable $name $ops [list ::vmd_tcl_trace_callback $command]
++      }
++      vinfo {
++        if {[llength $args] != 1} {
++          error "wrong # args: should be \"trace vinfo name\""
++        }
++        set result {}
++        foreach t [uplevel 1 [list ::vmd_tcl_trace info variable [lindex $args 0]]] {
++          lassign $t ops command
++          if {[lindex $command 0] eq "::vmd_tcl_trace_callback"} {
++            set command [lindex $command 1]
++          }
++          lappend result [list [join [lmap op $ops {string index $op 0}] ""] $command]
++        }
++        return $result
++      }
++      default {
++        tailcall vmd_tcl_trace $option {*}$args
++      }
++    }
++  }
++}
++
++#######################################
+ # Provide tcl 8.5 compatibility. 
+ if {$tcl_version < 8.5} {
+   uplevel \#0 { proc lreverse {list} {
+--- a/vmd-1.9.4a57/src/TclTextInterp.C
++++ b/vmd-1.9.4a57/src/TclTextInterp.C
+@@ -55,6 +55,11 @@
+ #include "DisplayDevice.h" 
+ 
+ #include "config.h"
++
++#if TCL_MAJOR_VERSION >= 9
++extern "C" void vmd_tcl8_variable_lookup(Tcl_Interp *); // in TclVarLookup.c
++#endif
++
+ #if defined(VMDTKCON)
+ #include "vmdconsole.h"
+ #endif
+@@ -286,6 +291,17 @@
+     msgErr << "Tcl startup error: " << Tcl_GetStringResult(interp) << sendmsg;
+   }
+ 
++#if TCL_MAJOR_VERSION >= 9
++  // the plugins and many scripts of users need the variable lookup of Tcl 8
++  vmd_tcl8_variable_lookup(interp);
++
++  // Tcl 9 stops reading at a byte that is not valid in the encoding, for
++  // example at a Latin-1 character in a comment.  Tcl 8 reads on.
++  Tcl_Channel stdinchannel = Tcl_GetStdChannel(TCL_STDIN);
++  if (stdinchannel != NULL)
++    Tcl_SetChannelOption(NULL, stdinchannel, "-profile", "tcl8");
++#endif
++
+ #ifdef VMDTK
+   // XXX Notes on Tcl/Tk support for high-DPI displays:
+   // General cross-platform Tcl/Tk issues for high-DPI 
+@@ -757,6 +773,9 @@
+     msgErr << Tcl_GetStringResult(interp) << sendmsg;
+     return 1;
+   }
++#if TCL_MAJOR_VERSION >= 9
++  Tcl_SetChannelOption(NULL, inchannel, "-profile", "tcl8");
++#endif
+ 
+   Tcl_Obj *cmdPtr = Tcl_NewObj();
+   Tcl_IncrRefCount(cmdPtr);
+--- /dev/null
++++ b/vmd-1.9.4a57/src/TclVarLookup.c
+@@ -0,0 +1,42 @@
++/***************************************************************************
++ * DESCRIPTION:
++ *   Variable lookup of Tcl 8 for VMD's interpreter when VMD runs with Tcl 9.
++ *
++ *   Tcl 8 looks for a relative variable name ("NAMDgui::par", or "env" in the
++ *   body of "namespace eval") in the current namespace and then in the global
++ *   one.  Tcl 9 only looks in the current namespace.  The plugins of VMD, and
++ *   scripts of users, depend on the second step in thousands of lines.
++ *
++ *   This file is C because tclInt.h declares names that VMD's classes use.
++ ***************************************************************************/
++
++#include <string.h>
++#include <tcl.h>
++
++#if TCL_MAJOR_VERSION >= 9
++#include <tclInt.h>
++
++static int tcl8_variable_lookup(Tcl_Interp *interp, const char *name,
++                                Tcl_Namespace *context, int flags, Tcl_Var *var) {
++  /* names that Tcl 8 and 9 look up in the same way */
++  if ((flags & (TCL_GLOBAL_ONLY | TCL_NAMESPACE_ONLY)) ||
++      context == Tcl_GetGlobalNamespace(interp) ||
++      (name[0] == ':' && name[1] == ':'))
++    return TCL_CONTINUE;
++
++  /* a name without "::" in the body of a procedure is a local variable */
++  if (strstr(name, "::") == NULL &&
++      (((Interp *) interp)->varFramePtr->isProcCallFrame & FRAME_IS_PROC))
++    return TCL_CONTINUE;
++
++  if (Tcl_FindNamespaceVar(interp, name, context, TCL_NAMESPACE_ONLY | TCL_AVOID_RESOLVERS) != NULL)
++    return TCL_CONTINUE;
++
++  *var = Tcl_FindNamespaceVar(interp, name, NULL, TCL_GLOBAL_ONLY | TCL_AVOID_RESOLVERS);
++  return (*var != NULL) ? TCL_OK : TCL_CONTINUE;
++}
++
++void vmd_tcl8_variable_lookup(Tcl_Interp *interp) {
++  Tcl_AddInterpResolvers(interp, "vmd_tcl8", NULL, tcl8_variable_lookup, NULL);
++}
++#endif

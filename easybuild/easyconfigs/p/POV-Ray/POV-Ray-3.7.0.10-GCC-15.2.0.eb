@@ -1,0 +1,75 @@
+##
+# This file is an EasyBuild reciPY as per https://github.com/easybuilders/easybuild
+#
+# Copyright:: Copyright 2012-2014 Uni.Lu, NTUA
+# Authors::   Fotis Georgatos <fotis@cern.ch>
+# License::   MIT/GPL
+# $Id$
+#
+# This work implements a part of the HPCBIOS project and is a component of the policy:
+# http://hpcbios.readthedocs.org/en/latest/
+##
+
+easyblock = 'ConfigureMake'
+
+name = 'POV-Ray'
+version = '3.7.0.10'
+
+homepage = 'https://www.povray.org/'
+description = """The Persistence of Vision Raytracer, or POV-Ray, is a ray tracing program
+ which generates images from a text-based scene description, and is available for a variety
+ of computer platforms. POV-Ray is a high-quality, Free Software tool for creating stunning
+ three-dimensional graphics. The source code is available for those wanting to do their own ports."""
+
+toolchain = {'name': 'GCC', 'version': '15.2.0'}
+# configure adds -ffast-math, and GCC 13 and newer then drop the tests for camera settings that a scene leaves out:
+# without "angle" POV-Ray stops with an error, without "up" the picture is empty
+# (see https://github.com/POV-Ray/povray/pull/499)
+toolchainopts = {'pic': True, 'extra_cxxflags': '-fno-finite-math-only'}
+
+source_urls = ['https://github.com/POV-Ray/povray/archive/']
+sources = ['v%(version)s.tar.gz']
+patches = ['POV-Ray-3.7.0.7_dont-touch-home.patch']
+checksums = [
+    {'v3.7.0.10.tar.gz': '7bee83d9296b98b7956eb94210cf30aa5c1bbeada8ef6b93bb52228bbc83abff'},
+    {'POV-Ray-3.7.0.7_dont-touch-home.patch': '45103afca808e279dcdee80194c65e2a760c76d011d351392a46e817b0b655f7'},
+]
+
+builddependencies = [
+    ('Autotools', '20250626'),
+]
+
+dependencies = [
+    ('Boost', '1.90.0'),
+    ('zlib', '2.3.2'),
+    ('libpng', '1.6.56'),
+    ('libjpeg-turbo', '3.1.4.1'),
+    ('X11', '20260518'),
+    ('LibTIFF', '4.7.1'),
+    ('SDL2', '2.32.10'),
+    ('OpenEXR', '3.4.12'),
+]
+
+preconfigopts = "cd unix && sed -i 's/^automake/automake --add-missing; automake/g' prebuild.sh && "
+preconfigopts += " ./prebuild.sh && cd .. && "
+configopts = "COMPILED_BY='EasyBuild' "
+configopts += "--with-boost=$EBROOTBOOST --with-zlib=$EBROOTZLIB --with-libpng=$EBROOTLIBPNG "
+configopts += "--with-libtiff=$EBROOTLIBTIFF --with-libjpeg=$EBROOTLIBJPEGMINTURBO --with-libsdl=$EBROOTSDL2 "
+# without these two, configure takes X11 of the operating system and adds -L/usr/lib to the link line
+configopts += "--x-includes=$EBROOTX11/include --x-libraries=$EBROOTX11/lib "
+# configopts += " --with-libmkl=DIR " ## upstream needs to fix this, still in BETA
+
+runtest = 'check'
+
+sanity_check_paths = {
+    'files': ['bin/povray'],
+    'dirs': ['etc/povray/%(version_major_minor)s', 'share']
+}
+
+# a sphere, seen by a camera without "angle" and "up"; the statistics have to show rays that meet it
+_scene = 'camera { location <0, 0, -3> look_at 0 } light_source { <2, 4, -3> rgb 1 } sphere { 0, 1 pigment { rgb 1 } }'
+sanity_check_commands = [
+    f"echo '{_scene}' > a.pov && povray +Ia.pov +Oa.png +W40 +H30 -D 2>&1 | grep -E '^Sphere +[0-9]+ +[1-9]'",
+]
+
+moduleclass = 'vis'
