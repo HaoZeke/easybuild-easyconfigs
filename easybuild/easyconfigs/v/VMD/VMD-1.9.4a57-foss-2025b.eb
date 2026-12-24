@@ -46,7 +46,7 @@ checksums = [
     {'VMD-1.9.4a57_plugins_tcl_9.patch': 'b3d1d327152c63a088a2d059ccacb296b6375558e0b006a389efe5f11e02383a'},
     {'VMD-1.9.4a57_python313.patch': '238c268fff775936948e077a9403fe58c5521f19798f789c9cfabe1c5f992790'},
     {'VMD-1.9.4a57_tcl9.patch': '4577cac4318e8fa8c148519760033fff551a788bf9f6b9aa815f38607fbbf8bc'},
-    {'VMD-1.9.4a57_tcl9_scripts.patch': '2a1d0aa6548f840518c5ecb4b3796be2a4e0f68a2a2d4a1f1975e15118f1d8aa'},
+    {'VMD-1.9.4a57_tcl9_scripts.patch': '4a8f68f62bf49065c136822ca820bde600e24587d78ded8eccb61d4de49a3685'},
 ]
 
 dependencies = [
