@@ -5,7 +5,11 @@ Let VMD's Tcl scripts, its plugins and scripts of users run with Tcl/Tk 9, which
 - does not meet "package require Tcl 8.x" and "package require Tk 8.x",
 - removed the command "case" and the encoding "binary",
 - returns an empty list from "glob" where Tcl 8 raises an error,
-- sets the sizes of the standard fonts in another way (tablelist read them from a file of Tk 8).
+- sets the sizes of the standard fonts in another way (tablelist read them from a file of Tk 8),
+- returns the size of a widget as it was given, such as "10c", where Tk 8 returned pixels (MultiSeq did not open),
+- returns an empty string from "index end" of an empty menu where Tk 8 returned "none",
+- draws an outline around polygons on a canvas,
+- has another name for the colour of the box of a check button.
 The changed scripts were also tested with Tcl/Tk 8.6.
 author: Rohit Goswami (SURF)
 --- a/plugins/apbsrun/apbsrun.tcl
@@ -30,6 +34,19 @@ author: Rohit Goswami (SURF)
  	package require tile
  
  	# Start GUI
+--- a/plugins/blast/blast_resultviewer.tcl
++++ b/plugins/blast/blast_resultviewer.tcl
+@@ -766,8 +766,8 @@
+                                                                 %W %w %h}
+       
+       # Calculate some basic information about the editor.
+-      set width [$editor cget -width]
+-      set height [$editor cget -height]
++      set width [winfo pixels $editor [$editor cget -width]]
++      set height [winfo pixels $editor [$editor cget -height]]
+       
+       # Set the cell size.
+       setCellSize $cellSize false
 --- a/plugins/blast/pkgIndex.tcl
 +++ b/plugins/blast/pkgIndex.tcl
 @@ -8,5 +8,5 @@
@@ -39,6 +56,17 @@ author: Rohit Goswami (SURF)
 -package ifneeded blast 1.11 "[list source [file join $dir blast.tcl]]\n[list source [file join $dir blast_resultviewer.tcl]]"
 +package ifneeded blast 1.11 "[list source -encoding iso8859-1 [file join $dir blast.tcl]]\n[list source [file join $dir blast_resultviewer.tcl]]"
  
+--- a/plugins/cgtools/cggui.tcl
++++ b/plugins/cgtools/cggui.tcl
+@@ -1980,7 +1980,7 @@
+   # do we need to redraw the currently selected molecule text?  We only want to
+   # do this if the user is just loading in the first molecule.  We can test this
+   # by seeing what elements are already in the menu.
+-  set redo [expr {[$menuName index end] == "none"}]
++  set redo [expr {[$menuName index end] in {none {}}}]
+ #  puts "end index is [$menuName index end].  redo is $redo"
+ 
+   $menuName delete 0 end
 --- a/plugins/fftk/fftk.tcl
 +++ b/plugins/fftk/fftk.tcl
 @@ -73,7 +73,7 @@
@@ -104,6 +132,19 @@ author: Rohit Goswami (SURF)
              set lisTMP [glob -type f ${NAME}*]
              set lisFileMove [concat $lisFileMove $lisTMP]
          }
+--- a/plugins/molefacture/molefacture_gui.tcl
++++ b/plugins/molefacture/molefacture_gui.tcl
+@@ -808,8 +808,8 @@
+ 
+    grid [ttk::label $framecolapse.editang.grps.lbl -text "Move: "] -row 0 -column 0 -sticky w -pady 2
+ 
+-   ttk::style map group1.TCheckbutton -indicatorcolor [list selected green]
+-   ttk::style map group2.TCheckbutton -indicatorcolor [list selected blue]
++   ttk::style map group1.TCheckbutton -indicatorcolor [list selected green] -indicatorbackground [list selected green]
++   ttk::style map group2.TCheckbutton -indicatorcolor [list selected blue] -indicatorbackground [list selected blue]
+ 
+    grid [ttk::checkbutton $framecolapse.editang.grps.grp1 -text "Group 1" -style group1.TCheckbutton -state disabled -variable ::Molefacture::anglemvgrp1 -command ::Molefacture::predraw_angleatoms] -row 0 -column 1 -sticky we -pady 2 -padx 2
+    grid [ttk::checkbutton $framecolapse.editang.grps.grp2 -text "Group 2" -style group2.TCheckbutton -state disabled -variable ::Molefacture::anglemvgrp2 -command ::Molefacture::predraw_angleatoms] -row 0 -column 2 -sticky we -pady 2 -padx 2
 --- a/plugins/paratool/paratool.tcl
 +++ b/plugins/paratool/paratool.tcl
 @@ -1969,7 +1969,7 @@
@@ -123,6 +164,19 @@ author: Rohit Goswami (SURF)
  
 -package ifneeded paratool 1.6 "set env(PARATOOLDIR) [list $dir]; [list source [file join $dir paratool.tcl]]"
 +package ifneeded paratool 1.6 "set env(PARATOOLDIR) [list $dir]; [list source -encoding iso8859-1 [file join $dir paratool.tcl]]"
+--- a/plugins/phylotree/phylotree_widget.tcl
++++ b/plugins/phylotree/phylotree_widget.tcl
+@@ -182,8 +182,8 @@
+         bind $tree <Configure> {::PhyloTree::Widget::component_configured %W %w %h}
+         
+         # Calculate some basic information about the tree.
+-        set width [$tree cget -width]
+-        set height [$tree cget -height]
++        set width [winfo pixels $tree [$tree cget -width]]
++        set height [winfo pixels $tree [$tree cget -height]]
+         
+         setScale $a_scale $a_fontSize 
+ 
 --- a/plugins/plumed/vmdplumed.tcl
 +++ b/plugins/plumed/vmdplumed.tcl
 @@ -22,7 +22,7 @@
@@ -214,6 +268,17 @@ author: Rohit Goswami (SURF)
              set QMtemplates [glob ${env(QWIKMDDIR)}/QMMM*.conf]
              foreach temp $QMtemplates {
                  file copy -force ${temp} ${folder}/templates/
+--- a/plugins/ramaplot/ramaplot.tcl
++++ b/plugins/ramaplot/ramaplot.tcl
+@@ -102,7 +102,7 @@
+       lassign $z phi psi
+       lappend poly [expr 185 + $phi] [expr 185 - $psi]
+     }
+-    eval {$c create polygon} $poly {-tag zone -fill $color}
++    eval {$c create polygon} $poly {-tag zone -fill $color -outline {}}
+   }
+ }
+ 
 --- a/plugins/remote/remote.tcl
 +++ b/plugins/remote/remote.tcl
 @@ -510,7 +510,7 @@
@@ -253,6 +318,32 @@ author: Rohit Goswami (SURF)
 -package ifneeded seqdata 1.1 "[list source [file join $dir seqdata.tcl]]\n[list source [file join $dir seqdata_aln.tcl]]\n[list source [file join $dir seqdata_fasta.tcl]]\n[list source [file join $dir seqdata_vmd.tcl]]\n[list source [file join $dir seqdata_swissprot.tcl]]\n[list source [file join $dir seqdata_pdb.tcl]]\n[list source [file join $dir seqdata_taxonomy.tcl]]\n[list source [file join $dir seqdata_notes.tcl]]\n[list source [file join $dir seqdata_scop.tcl]]\n[list source [file join $dir seqdata_genbank.tcl]]\n[list source [file join $dir seqdata_astral.tcl]]\n[list source [file join $dir seqdata_enzyme.tcl]]\n[list source [file join $dir seqdata_nex.tcl]]\n[list source [file join $dir seqdata_pir.tcl]]\n[list source [file join $dir seqdata_phy.tcl]]\n[list source [file join $dir seqdata_temperature.tcl]]"
 +package ifneeded seqdata 1.1 "[list source [file join $dir seqdata.tcl]]\n[list source [file join $dir seqdata_aln.tcl]]\n[list source [file join $dir seqdata_fasta.tcl]]\n[list source [file join $dir seqdata_vmd.tcl]]\n[list source [file join $dir seqdata_swissprot.tcl]]\n[list source [file join $dir seqdata_pdb.tcl]]\n[list source [file join $dir seqdata_taxonomy.tcl]]\n[list source [file join $dir seqdata_notes.tcl]]\n[list source [file join $dir seqdata_scop.tcl]]\n[list source [file join $dir seqdata_genbank.tcl]]\n[list source [file join $dir seqdata_astral.tcl]]\n[list source [file join $dir seqdata_enzyme.tcl]]\n[list source [file join $dir seqdata_nex.tcl]]\n[list source [file join $dir seqdata_pir.tcl]]\n[list source [file join $dir seqdata_phy.tcl]]\n[list source -encoding iso8859-1 [file join $dir seqdata_temperature.tcl]]"
  
+--- a/plugins/seqedit/seqedit_preview.tcl
++++ b/plugins/seqedit/seqedit_preview.tcl
+@@ -275,8 +275,8 @@
+     bind $editor <Configure> {::SeqEditPreview::component_configured %W %w %h}
+     
+     # Calculate some basic information about the editor.
+-    set width [$editor cget -width]
+-    set height [$editor cget -height]
++    set width [winfo pixels $editor [$editor cget -width]]
++    set height [winfo pixels $editor [$editor cget -height]]
+     
+     # Set the cell size.
+     setCellSize $a_cellWidth $a_cellHeight false
+--- a/plugins/seqedit/seqedit_widget.tcl
++++ b/plugins/seqedit/seqedit_widget.tcl
+@@ -326,8 +326,8 @@
+     bind $editor <Configure> {::SeqEditWidget::component_configured %W %w %h}
+ 
+     # Calculate some basic information about the editor.
+-    set width [$editor cget -width]
+-    set height [$editor cget -height]
++    set width [winfo pixels $editor [$editor cget -width]]
++    set height [winfo pixels $editor [$editor cget -height]]
+ 
+     # Set the cell size.
+     setCellSize $a_cellWidth $a_cellHeight false
 --- a/plugins/tablelist/scripts/mwutil.tcl
 +++ b/plugins/tablelist/scripts/mwutil.tcl
 @@ -8,8 +8,8 @@
